@@ -57,6 +57,19 @@ class GolosinasTest extends TestCase
         $this->assertSame('GOL001', Producto::where('nombre', 'Galleta Soda')->value('codigo'));
     }
 
+    public function test_pone_foto_solo_a_las_golosinas_sin_foto(): void
+    {
+        $this->sistemaConCarta();
+        $this->migrar();
+        Producto::where('nombre', 'Galleta Ritz')->update(['imagen' => 'productos/del-admin.webp']);
+
+        (require database_path('migrations/2026_11_29_000002_fotos_de_golosinas.php'))->up();
+
+        $this->assertSame('productos/del-admin.webp', Producto::where('nombre', 'Galleta Ritz')->value('imagen'));
+        $this->assertSame(0, Producto::whereHas('categoria', fn ($q) => $q->where('nombre', 'Golosinas'))->whereNull('imagen')->count());
+        $this->assertNull(Producto::where('nombre', 'Inca Kola 500ml')->value('imagen'), 'Otras categorías no se tocan');
+    }
+
     public function test_la_carta_tiene_el_boton_golosinas(): void
     {
         $this->sistemaConCarta();
