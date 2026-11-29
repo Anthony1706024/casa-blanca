@@ -86,6 +86,26 @@ class HeladosTest extends TestCase
         $this->assertSame(1, Producto::where('codigo', $lucuma->codigo)->count(), 'Código sin repetir');
     }
 
+    public function test_carga_stock_para_50_cremoladas_de_lucuma_sin_tocar_insumos_compartidos(): void
+    {
+        $cremoladas = $this->cremoladas();
+        $frutas = \App\Models\CategoriaInsumo::create(['nombre' => 'Frutas'])->id;
+        $lucuma = \App\Models\Insumo::create(['nombre' => 'Lúcuma', 'unidad' => 'g', 'stock' => 0, 'categoria_insumo_id' => $frutas]);
+        $hielo = \App\Models\Insumo::create(['nombre' => 'Hielo', 'unidad' => 'g', 'stock' => 15000, 'categoria_insumo_id' => $frutas]);
+        $cremolada = Producto::create(['codigo' => 'CRE009', 'nombre' => 'Lúcuma', 'tipo' => 'plato', 'stock' => 0, 'precio_venta' => 6,
+            'categoria_id' => $cremoladas->id]);
+        $cremolada->insumos()->attach([$lucuma->id => ['cantidad' => 150], $hielo->id => ['cantidad' => 200]]);
+        $otra = Producto::create(['codigo' => 'CRE001', 'nombre' => 'Coco', 'tipo' => 'plato', 'stock' => 0, 'precio_venta' => 6,
+            'categoria_id' => $cremoladas->id]);
+        $otra->insumos()->attach([$hielo->id => ['cantidad' => 200]]);
+
+        (require database_path('migrations/2026_11_29_000003_stock_de_cremolada_de_lucuma.php'))->up();
+
+        $this->assertSame(7500.0, (float) $lucuma->fresh()->stock);
+        $this->assertSame(15000.0, (float) $hielo->fresh()->stock, 'El hielo lo usan otras cremoladas');
+        $this->assertSame(50, Producto::with('insumos')->find($cremolada->id)->disponible);
+    }
+
     public function test_la_carta_tiene_el_boton_helados(): void
     {
         Producto::create(['codigo' => 'CRE001', 'nombre' => 'Coco', 'tipo' => 'directo', 'stock' => 5, 'precio_venta' => 6,
