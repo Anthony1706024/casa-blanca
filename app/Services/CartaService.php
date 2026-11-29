@@ -28,6 +28,7 @@ class CartaService
         ['chip' => 'Cervezas', 'script' => null, 'titulo' => 'Cervezas', 'categoria' => 'Cervezas y otros tragos', 'subcategorias' => null],
         ['chip' => 'Vinos', 'script' => null, 'titulo' => 'Vinos', 'categoria' => 'Vinos', 'subcategorias' => null],
         ['chip' => 'Cremoladas', 'script' => null, 'titulo' => 'Cremoladas', 'categoria' => 'Cremoladas', 'subcategorias' => null],
+        ['chip' => 'Helados', 'script' => null, 'titulo' => 'Helados', 'categoria' => 'Helados', 'subcategorias' => null],
         ['chip' => 'Guarniciones', 'script' => null, 'titulo' => 'Guarniciones', 'categoria' => 'Porciones', 'subcategorias' => null],
         ['chip' => 'Golosinas', 'script' => null, 'titulo' => 'Golosinas', 'categoria' => 'Golosinas', 'subcategorias' => null],
     ];
