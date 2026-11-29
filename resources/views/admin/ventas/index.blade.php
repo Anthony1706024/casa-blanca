@@ -19,6 +19,8 @@
         </button>
     </form>
 
+    @include('recibos._boton-reporte', ['fecha' => request('fecha') ?: now()->toDateString()])
+
     <div class="bg-orange-50 border border-orange-200 rounded-lg px-6 py-4 mb-6 flex justify-between items-center">
         <span class="text-gray-700 font-semibold">Total de los recibos listados</span>
         <span class="text-2xl font-bold text-orange-600">S/ {{ number_format($total, 2) }}</span>

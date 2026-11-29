@@ -214,6 +214,65 @@ class TicketeraService
         );
     }
 
+    public function imprimirReporteDia(\Carbon\Carbon $fecha, \Illuminate\Support\Collection $recibos): bool
+    {
+        return $this->configurada() && $this->enviar(
+            $this->reporteDia($fecha, $recibos),
+            Impresion::REPORTE,
+            'Reporte de ventas del '.$fecha->format('d/m/Y'),
+            null,
+            null,
+        );
+    }
+
+    // Reporte de ventas del día: cada recibo con su hora y monto (sin platos) y el total. Público para pruebas.
+    public function reporteDia(\Carbon\Carbon $fecha, \Illuminate\Support\Collection $recibos): string
+    {
+        $negocio = Contenido::valores();
+        $this->columnas = $negocio['ticket_ancho'] === '58' ? 32 : 48;
+        $this->datos = self::INICIAR.self::TABLA_850;
+
+        $this->comando(self::CENTRO.self::GRANDE);
+        $this->linea('REPORTE');
+        $this->linea('CASA BLANCA');
+        $this->comando(self::NORMAL);
+        $this->raya('=');
+        $this->linea('VENTAS DEL DÍA');
+        $this->comando(self::GRANDE);
+        $this->linea(mb_strtoupper(ReporteDiaService::dia($fecha)));
+        $this->comando(self::NORMAL);
+        $this->linea($fecha->format('d/m/Y'));
+        $this->linea(ReporteDiaService::fechaLarga($fecha));
+        $this->comando(self::IZQUIERDA);
+        $this->raya();
+
+        $this->dosLados($this->columnas >= 48 ? 'Recibo      Fecha       Hora' : 'Recibo    Hora', 'Monto');
+        $this->raya();
+        foreach ($recibos as $recibo) {
+            $izquierda = $this->columnas >= 48
+                ? $recibo->numero.'   '.$recibo->created_at->format('d/m/Y').'  '.ReporteDiaService::hora($recibo->created_at)
+                : $recibo->numero.' '.$recibo->created_at->format('H:i');
+            $this->dosLados($izquierda, 'S/ '.number_format($recibo->total, 2));
+        }
+        if ($recibos->isEmpty()) {
+            $this->linea('No hay recibos este día.');
+        }
+        $this->raya('=');
+
+        $this->dosLados('Recibos emitidos:', (string) $recibos->count());
+        $this->comando(self::CENTRO);
+        $this->linea('TOTAL DEL DÍA');
+        $this->comando(self::GRANDE);
+        $this->linea('S/ '.number_format($recibos->sum('total'), 2));
+        $this->comando(self::NORMAL);
+        $this->raya('=');
+        $this->linea('Impreso: '.now()->format('d/m/Y').' '.ReporteDiaService::hora(now()));
+        $this->linea("\n\n\n");
+        $this->comando(self::CORTAR);
+
+        return $this->datos;
+    }
+
     // Con $recibo: comprobante de consumo pagado. Sin $recibo: cuenta pendiente de pago.
     private function comprobante(Pedido $pedido, ?Recibo $recibo): string
     {

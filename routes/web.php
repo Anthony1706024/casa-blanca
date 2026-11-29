@@ -20,6 +20,7 @@ use App\Http\Controllers\Mozo\DashboardController as MozoDashboard;
 use App\Http\Controllers\Mozo\PedidoController as MozoPedido;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReciboController;
+use App\Http\Controllers\ReporteDiaController;
 use App\Http\Controllers\TicketeraAgenteController;
 use App\Models\SitioItem;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -180,7 +181,11 @@ Route::middleware(['auth', 'checkrole:cajera'])->prefix('cajera')->name('cajera.
 
 // Recibo imprimible: lo emite caja y lo consulta el administrador
 Route::middleware(['auth', 'checkrole:admin,cajera'])->group(function () {
-    Route::get('/recibos/{id}', [ReciboController::class, 'show'])->name('recibos.show');
+    // Reporte de ventas del día (va antes de {id} para que no se tome como un id)
+    Route::get('/recibos/reporte-dia', [ReporteDiaController::class, 'ver'])->name('recibos.reporte');
+    Route::post('/recibos/reporte-dia/imprimir', [ReporteDiaController::class, 'imprimir'])->name('recibos.reporte.imprimir');
+
+    Route::get('/recibos/{id}',[ReciboController::class, 'show'])->name('recibos.show');
     Route::post('/recibos/{id}/imprimir', [ReciboController::class, 'imprimir'])->name('recibos.imprimir');
     // Borra el recibo, sus pagos y su pedido (no devuelve stock)
     Route::delete('/recibos/{id}', [ReciboController::class, 'destroy'])->name('recibos.destroy');

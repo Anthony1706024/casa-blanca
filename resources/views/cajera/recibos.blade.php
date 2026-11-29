@@ -15,5 +15,7 @@
         </button>
     </form>
 
+    @include('recibos._boton-reporte', ['fecha' => now()->toDateString()])
+
     @include('recibos._tabla', ['recibos' => $recibos])
 @endsection

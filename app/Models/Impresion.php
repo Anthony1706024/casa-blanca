@@ -31,6 +31,9 @@ class Impresion extends Model
     // Cuenta para llevar a la mesa, antes de cobrar
     public const CUENTA = 'cuenta';
 
+    // Reporte de ventas del día (solo montos)
+    public const REPORTE = 'reporte';
+
     protected $fillable = ['tipo', 'recibo_id', 'pedido_id', 'descripcion', 'datos', 'estado', 'intentos', 'error', 'tomada_en', 'impresa_en'];
 
     protected $casts = [

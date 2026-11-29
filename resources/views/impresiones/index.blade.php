@@ -55,7 +55,7 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-black">
-                            <i class="fas {{ ['voucher' => 'fa-receipt', 'cuenta' => 'fa-file-invoice-dollar'][$impresion->tipo] ?? 'fa-utensils' }} text-gray-400 mr-1"></i>
+                            <i class="fas {{ ['voucher' => 'fa-receipt', 'cuenta' => 'fa-file-invoice-dollar', 'reporte' => 'fa-chart-bar'][$impresion->tipo] ?? 'fa-utensils' }} text-gray-400 mr-1"></i>
                             {{ $impresion->descripcion }}
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
