@@ -285,7 +285,7 @@
                         <input type="text" id="dni" name="dni" value="{{ old('dni') }}" class="campo" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off">
                     </div>
                     <div class="col-span-2">
-                        <label class="etiqueta" for="cliente_nombre">Nombre</label>
+                        <label class="etiqueta" for="cliente_nombre">Nombre <span class="text-gray-400 font-normal">Cliente (opcional)</span></label>
                         <input type="text" id="cliente_nombre" name="cliente_nombre" value="{{ old('cliente_nombre') }}" class="campo" maxlength="150" autocomplete="name">
                     </div>
                     <div class="col-span-2">
