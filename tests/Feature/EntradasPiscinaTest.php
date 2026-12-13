@@ -1,0 +1,100 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Categoria;
+use App\Models\Pedido;
+use App\Models\Producto;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\ComandaService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class EntradasPiscinaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function migrar(): void
+    {
+        (require database_path('migrations/2026_12_13_000001_agregar_entradas_piscina_y_tupper.php'))->up();
+    }
+
+    private function conCarta(): Producto
+    {
+        return Producto::create(['codigo' => 'M1', 'nombre' => 'Ceviche mixto', 'tipo' => 'directo', 'cocina' => 'cocina_1',
+            'categoria_id' => Categoria::create(['nombre' => 'Platos Marinos'])->id, 'stock' => 20, 'precio_venta' => 50]);
+    }
+
+    public function test_en_una_base_vacia_no_agrega_nada(): void
+    {
+        $this->migrar();
+
+        $this->assertSame(0, Producto::count());
+    }
+
+    public function test_agrega_tupper_entradas_y_piscina_con_sus_precios_sin_ticket_de_cocina(): void
+    {
+        $this->conCarta();
+
+        $this->migrar();
+        $this->migrar();
+
+        $precio = fn ($nombre) => (float) Producto::where('nombre', $nombre)->value('precio_venta');
+        $this->assertSame(2.0, $precio('Tupper'));
+        $this->assertSame(10.0, $precio('Entrada adulto'));
+        $this->assertSame(5.0, $precio('Entrada niño (menor de 6 años)'));
+        $this->assertSame(10.0, $precio('Piscina adulto'));
+        $this->assertSame(5.0, $precio('Piscina niño (menor de 9 años)'));
+        $this->assertSame(6, Producto::count(), 'La segunda vez no duplica');
+
+        $categoria = fn ($nombre) => Producto::where('nombre', $nombre)->first()->categoria->nombre;
+        $this->assertSame('Otros', $categoria('Tupper'));
+        $this->assertSame('Entrada', $categoria('Entrada adulto'));
+        $this->assertSame('Piscina', $categoria('Piscina niño (menor de 9 años)'));
+
+        $this->assertSame(5, Producto::where('cocina', Producto::SIN_COCINA)->count());
+        $this->assertSame('ENT001', Producto::where('nombre', 'Entrada adulto')->value('codigo'));
+    }
+
+    public function test_agrega_ropa_de_bano_a_6_soles_en_piscina(): void
+    {
+        $this->conCarta();
+        $this->migrar();
+        $ropa = fn () => (require database_path('migrations/2026_12_13_000002_agregar_ropa_de_bano.php'))->up();
+        $ropa();
+        $ropa();
+
+        $producto = Producto::where('nombre', 'Ropa de baño')->sole();
+        $this->assertSame(6.0, (float) $producto->precio_venta);
+        $this->assertSame('Piscina', $producto->categoria->nombre);
+        $this->assertSame(Producto::SIN_COCINA, $producto->cocina);
+        $this->assertSame('PIS003', $producto->codigo);
+    }
+
+    public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
+    {
+        $ceviche = $this->conCarta();
+        $this->migrar();
+        $cajera = User::factory()->create(['role_id' => Role::create(['nombre' => 'cajera'])->id]);
+        $piscina = Producto::where('nombre', 'Piscina adulto')->first();
+
+        $this->actingAs($cajera)->get(route('cajera.pedidos.create'))->assertOk()
+            ->assertSee('Otros')->assertSee('Tupper')
+            ->assertSee('Entrada')->assertSee('Entrada niño (menor de 6 años)')
+            ->assertSee('Piscina')->assertSee('Piscina niño (menor de 9 años)');
+
+        $this->post(route('cajera.pedidos.store'), ['mesa' => '4', 'items' => [$ceviche->id => 1, $piscina->id => 2]])
+            ->assertSessionHasNoErrors();
+        $pedido = Pedido::firstOrFail();
+        $this->assertSame(70.0, (float) $pedido->total);
+
+        $lote = app(ComandaService::class)->lote($pedido->fresh());
+        $this->assertSame(['cocina_1'], array_keys($lote['tickets']), 'La piscina no sale en ningún ticket');
+        $this->assertSame(1, app(ComandaService::class)->porEnviar($pedido->fresh()), 'Solo el ceviche queda por enviar');
+
+        // Una piscina agregada después no avisa como adicional por imprimir
+        app(\App\Services\VentaService::class)->agregarItems($pedido->id, [$piscina->id => 1]);
+        $this->assertCount(0, app(ComandaService::class)->adicionalesPorImprimir());
+    }
+}

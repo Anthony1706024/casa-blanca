@@ -24,6 +24,22 @@ class PedidoItem extends Model
         return max(0, (int) $this->cantidad - (int) $this->cantidad_enviada);
     }
 
+    // Entradas, piscina, tupper: no van a cocina
+    public function sinCocina(): bool
+    {
+        return $this->producto?->cocina === Producto::SIN_COCINA;
+    }
+
+    protected static function booted()
+    {
+        // Lo que no va a cocina cuenta como ya enviado: no queda "por enviar" ni avisa como adicional por imprimir
+        static::saving(function (PedidoItem $item) {
+            if ($item->sinCocina()) {
+                $item->cantidad_enviada = $item->cantidad;
+            }
+        });
+    }
+
     public function pedido()
     {
         return $this->belongsTo(Pedido::class);

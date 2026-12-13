@@ -310,7 +310,7 @@ class AlmacenController extends Controller
     {
         return [
             'tipo' => ['required', Rule::in([Producto::DIRECTO, Producto::PLATO])],
-            'cocina' => ['sometimes', 'required', Rule::in(array_keys(Producto::COCINAS))],
+            'cocina' => ['sometimes', 'required', Rule::in(array_keys(Producto::LUGARES))],
             'stock' => 'exclude_if:tipo,plato|required_if:tipo,directo|integer|min:0',
             'receta' => 'exclude_if:tipo,directo|required_if:tipo,plato|array|min:1',
             'receta.*.insumo_id' => 'exclude_if:tipo,directo|required|distinct|exists:insumos,id',

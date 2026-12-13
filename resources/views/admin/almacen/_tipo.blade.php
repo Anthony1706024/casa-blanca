@@ -31,15 +31,15 @@
     <label class="block text-gray-700 mb-2 font-semibold text-sm md:text-base">
         Se prepara en <span class="text-red-500">*</span>
     </label>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        @foreach(\App\Models\Producto::COCINAS as $valor => $texto)
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        @foreach(\App\Models\Producto::LUGARES as $valor => $texto)
             <label class="flex items-center gap-3 p-3 border border-gray-300 rounded-lg cursor-pointer">
                 <input type="radio" name="cocina" value="{{ $valor }}" {{ $cocinaActual === $valor ? 'checked' : '' }}>
                 <span class="text-sm font-semibold">{{ $texto }}</span>
             </label>
         @endforeach
     </div>
-    <p class="text-gray-500 text-xs mt-1">Al imprimir el ticket de un pedido, este producto sale en el ticket de esa cocina.</p>
+    <p class="text-gray-500 text-xs mt-1">Al imprimir el ticket de un pedido, este producto sale en el ticket de esa cocina. "Sin ticket de cocina" es para lo que solo se cobra (entradas, piscina, tupper).</p>
     @error('cocina')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
 </div>
 

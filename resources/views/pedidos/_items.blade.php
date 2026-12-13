@@ -11,7 +11,9 @@
                 @endif
                 <div class="text-xs text-gray-400">
                     {{ $item->producto->cocina_nombre ?? '' }}
-                    @if($item->por_enviar > 0)
+                    @if($item->sinCocina())
+                        {{-- Entradas, piscina, tupper: solo se cobran --}}
+                    @elseif($item->por_enviar > 0)
                         · <span class="text-amber-600 font-semibold">{{ $item->por_enviar === (int) $item->cantidad ? 'Por enviar a cocina' : $item->por_enviar.' por enviar a cocina' }}</span>
                     @else
                         · <span class="text-green-600"><i class="fas fa-check"></i> En cocina</span>
@@ -20,7 +22,7 @@
             </td>
             <td class="py-2 text-right whitespace-nowrap align-top">S/ {{ number_format($item->subtotal, 2) }}</td>
             @if($pedido->estado === \App\Models\Pedido::PENDIENTE)
-                @php $avisoCocina = $item->cantidad_enviada > 0 ? ' Ya salió a cocina: avisa que no lo preparen.' : ''; @endphp
+                @php $avisoCocina = $item->cantidad_enviada > 0 && ! $item->sinCocina() ? ' Ya salió a cocina: avisa que no lo preparen.' : ''; @endphp
                 <td class="py-2 pl-2 align-top whitespace-nowrap text-right">
                     @if($item->cantidad > 1)
                         <form method="POST" action="{{ route($prefijo.'.pedidos.items.quitar', [$pedido->id, $item->id]) }}" class="inline"

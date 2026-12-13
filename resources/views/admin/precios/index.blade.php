@@ -25,7 +25,7 @@
             <label class="etiqueta">Cocina</label>
             <select name="cocina" class="campo">
                 <option value="">Todas</option>
-                @foreach(\App\Models\Producto::COCINAS as $valor => $texto)
+                @foreach(\App\Models\Producto::LUGARES as $valor => $texto)
                     <option value="{{ $valor }}" {{ request('cocina') === $valor ? 'selected' : '' }}>{{ $texto }}</option>
                 @endforeach
             </select>
@@ -61,7 +61,7 @@
                             </td>
                             <td class="py-2 pr-4">
                                 <select name="cocinas[{{ $producto->id }}]" aria-label="Cocina de {{ $producto->nombre }}" class="px-2 py-1.5 bg-gray-50 border border-gray-300 rounded-lg text-sm">
-                                    @foreach(\App\Models\Producto::COCINAS as $valor => $texto)
+                                    @foreach(\App\Models\Producto::LUGARES as $valor => $texto)
                                         <option value="{{ $valor }}" {{ old("cocinas.$producto->id", $producto->cocina) === $valor ? 'selected' : '' }}>{{ $texto }}</option>
                                     @endforeach
                                 </select>

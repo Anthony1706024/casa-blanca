@@ -21,6 +21,12 @@ class Producto extends Model
 
     public const COCINA_POR_DEFECTO = 'cocina_2';
 
+    // Entradas, piscina, tupper: se cobran pero no salen en ningún ticket de cocina
+    public const SIN_COCINA = 'ninguna';
+
+    // Opciones de "Se prepara en" en el admin: las cocinas y "sin ticket"
+    public const LUGARES = self::COCINAS + [self::SIN_COCINA => 'Sin ticket de cocina'];
+
     protected $fillable = [
         'codigo',
         'nombre',
@@ -83,7 +89,7 @@ class Producto extends Model
 
     public function getCocinaNombreAttribute(): string
     {
-        return self::COCINAS[$this->cocina] ?? self::COCINAS[self::COCINA_POR_DEFECTO];
+        return self::LUGARES[$this->cocina] ?? self::COCINAS[self::COCINA_POR_DEFECTO];
     }
 
     public function esPlato()

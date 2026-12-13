@@ -174,7 +174,7 @@ class VentaService
             }
 
             // Si ya había salido a cocina, se avisa para que cocina no lo prepare
-            $enCocina = min($quitar, max(0, (int) $item->cantidad_enviada - $queda));
+            $enCocina = $item->sinCocina() ? 0 : min($quitar, max(0, (int) $item->cantidad_enviada - $queda));
 
             if ($queda === 0) {
                 $item->delete();

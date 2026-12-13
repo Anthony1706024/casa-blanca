@@ -28,7 +28,7 @@ class PrecioController extends Controller
             $query->where('categoria_id', $request->categoria);
         }
 
-        if (array_key_exists((string) $request->cocina, Producto::COCINAS)) {
+        if (array_key_exists((string) $request->cocina, Producto::LUGARES)) {
             $query->where('cocina', $request->cocina);
         }
 
@@ -47,7 +47,7 @@ class PrecioController extends Controller
             'descripciones' => 'nullable|array',
             'descripciones.*' => 'nullable|string|max:1000',
             'cocinas' => 'nullable|array',
-            'cocinas.*' => ['required', Rule::in(array_keys(Producto::COCINAS))],
+            'cocinas.*' => ['required', Rule::in(array_keys(Producto::LUGARES))],
         ], [
             'cocinas.*.in' => 'Elige una cocina válida.',
             'precios.*.numeric' => 'Los precios deben ser números.',

@@ -27,7 +27,7 @@ class ComandaService
 
         foreach ($pedido->items as $item) {
             $cantidad = $todo ? (int) $item->cantidad : $item->por_enviar;
-            if ($cantidad <= 0) {
+            if ($cantidad <= 0 || $item->sinCocina()) {
                 continue;
             }
 
