@@ -28,12 +28,19 @@
                 <i class="fas fa-receipt text-orange-500 mr-1"></i>
                 {{ session('recibo_imprimir') ? 'Imprime el comprobante desde el navegador:' : 'Puedes ver o reimprimir el comprobante:' }}
             </span>
-            <a href="{{ route('recibos.show', ['id' => session('recibo_id'), 'imprimir' => session('recibo_imprimir') ? 1 : null]) }}"
-               target="recibo-{{ session('recibo_id') }}"
-               onclick="window.open(this.href, this.target, 'width=480,height=860'); return false;"
-               class="bg-gray-900 hover:bg-black text-white px-4 py-2 rounded-lg font-semibold text-center whitespace-nowrap">
-                <i class="fas fa-external-link-alt mr-1"></i> Abrir comprobante
-            </a>
+            <span class="flex flex-col sm:flex-row gap-2">
+                <a href="{{ route('recibos.show', ['id' => session('recibo_id'), 'imprimir' => session('recibo_imprimir') ? 1 : null]) }}"
+                   target="recibo-{{ session('recibo_id') }}"
+                   onclick="window.open(this.href, this.target, 'width=480,height=860'); return false;"
+                   class="bg-gray-900 hover:bg-black text-white px-4 py-2 rounded-lg font-semibold text-center whitespace-nowrap">
+                    <i class="fas fa-external-link-alt mr-1"></i> Abrir comprobante
+                </a>
+                @php $pedidoCobrado = \App\Models\Recibo::whereKey(session('recibo_id'))->value('pedido_id'); @endphp
+                @if($pedidoCobrado)
+                    @include('recibos._boton-tickets', ['pedidoId' => $pedidoCobrado, 'texto' => 'Imprimir tickets de cocina',
+                        'clase' => 'bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg font-semibold text-center whitespace-nowrap'])
+                @endif
+            </span>
         </div>
     @endif
 

@@ -102,6 +102,12 @@
             <a href="?ancho=80" class="papel {{ $ancho === '80' ? 'activo' : '' }}">80 mm</a>
             <a href="?ancho=58" class="papel {{ $ancho === '58' ? 'activo' : '' }}">58 mm</a>
         </span>
+        @if($recibo && auth()->user()->isCajera())
+            {{-- Después del comprobante: los tickets de cocina del mismo pedido --}}
+            <a href="{{ route('cajera.pedidos.comanda.ver', $pedido->id) }}" target="ticket-pedido-{{ $pedido->id }}"
+               onclick="window.open(this.href, this.target, 'width=480,height=860'); return false;"
+               class="papel">Tickets de cocina</a>
+        @endif
         @if($ticketera)
             <form method="POST" action="{{ $recibo ? route('recibos.imprimir', $recibo->id) : route('cajera.pedidos.cuenta.imprimir', $pedido->id) }}">
                 @csrf
