@@ -20,6 +20,9 @@
         .imprimir:hover { background: #ea580c; }
         .papel { color: #374151; background: #fff; }
         .papel.activo { background: #1f2937; color: #fff; }
+        /* Después del comprobante: tickets de cocina del mismo pedido, en su propia fila para que se vea */
+        .tickets { order: 10; flex-basis: 100%; text-align: center; background: #111827; color: #fff; font-weight: 600; }
+        .tickets:hover { background: #000; }
         .aviso { max-width: 420px; margin: 0 auto 12px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 8px; padding: 10px 14px; font-size: 14px; }
 
         /* El ticket: 80 mm de papel imprimen ~72 mm; 58 mm imprimen ~48 mm */
@@ -106,7 +109,7 @@
             {{-- Después del comprobante: los tickets de cocina del mismo pedido --}}
             <a href="{{ route('cajera.pedidos.comanda.ver', $pedido->id) }}" target="ticket-pedido-{{ $pedido->id }}"
                onclick="window.open(this.href, this.target, 'width=480,height=860'); return false;"
-               class="papel">Tickets de cocina</a>
+               class="tickets">🍴 Imprimir tickets de cocina</a>
         @endif
         @if($ticketera)
             <form method="POST" action="{{ $recibo ? route('recibos.imprimir', $recibo->id) : route('cajera.pedidos.cuenta.imprimir', $pedido->id) }}">

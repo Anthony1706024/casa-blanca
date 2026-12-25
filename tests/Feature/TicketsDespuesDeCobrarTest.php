@@ -51,7 +51,7 @@ class TicketsDespuesDeCobrarTest extends TestCase
             ->assertSee('Imprimir tickets de cocina')->assertSee($ver, false);
 
         $this->get(route('cajera.recibos.index'))->assertOk()->assertSee($ver, false);
-        $this->get(route('recibos.show', Recibo::firstOrFail()->id))->assertOk()->assertSee('Tickets de cocina')->assertSee($ver, false);
+        $this->get(route('recibos.show', Recibo::firstOrFail()->id))->assertOk()->assertSee('Imprimir tickets de cocina')->assertSee($ver, false);
     }
 
     public function test_un_pedido_cobrado_imprime_sus_tickets_de_cocina(): void
