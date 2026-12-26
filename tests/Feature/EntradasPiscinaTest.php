@@ -177,6 +177,34 @@ class EntradasPiscinaTest extends TestCase
         $this->assertSame(Producto::SIN_COCINA, $tupper->fresh()->cocina);
     }
 
+    public function test_reparto_final_cocina_2_solo_criollos_indicados(): void
+    {
+        $categoria = Categoria::create(['nombre' => 'Carta'])->id;
+        $crear = fn ($nombre, $cocina) => Producto::create(['codigo' => substr(md5($nombre), 0, 8), 'nombre' => $nombre, 'tipo' => 'directo',
+            'cocina' => $cocina, 'categoria_id' => $categoria, 'stock' => 10, 'precio_venta' => 20]);
+        $lomo = $crear('Lomo saltado', 'cocina_2');
+        $tallarines = $crear('Tallarines verdes con pollo', 'cocina_2');
+        $camote = $crear('Camote', 'cocina_2');
+        $ceviche = $crear('Ceviche mixto', 'cocina_1');
+        $tilapia = $crear('Tilapia frita', 'cocina_1');
+        $trucha = $crear('Trucha frita', 'cocina_1');
+        $cuy = $crear('Cuy frito', 'cocina_1');
+        $yuca = $crear('Yuca frita', 'cocina_1');
+        $gaseosa = $crear('Inca Kola', 'bebidas');
+
+        $migrar = fn () => (require database_path('migrations/2026_12_26_000005_cocina_2_solo_criollos_indicados.php'))->up();
+        $migrar();
+        $migrar();
+
+        foreach ([$lomo, $tallarines, $camote, $ceviche] as $producto) {
+            $this->assertSame('cocina_1', $producto->fresh()->cocina, $producto->nombre);
+        }
+        foreach ([$tilapia, $trucha, $cuy, $yuca] as $producto) {
+            $this->assertSame('cocina_2', $producto->fresh()->cocina, $producto->nombre);
+        }
+        $this->assertSame('bebidas', $gaseosa->fresh()->cocina);
+    }
+
     public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
     {
         $ceviche = $this->conCarta();
