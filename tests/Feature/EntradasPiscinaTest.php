@@ -104,6 +104,25 @@ class EntradasPiscinaTest extends TestCase
         $this->assertSame(7, $producto->stock);
     }
 
+    public function test_agrega_galleta_morocha_a_2_soles_en_golosinas(): void
+    {
+        $morocha = fn () => (require database_path('migrations/2026_12_26_000002_agregar_galleta_morocha.php'))->up();
+        $morocha();
+        $this->assertSame(0, Producto::count(), 'En una base vacía no agrega nada');
+
+        $this->conCarta();
+        (require database_path('migrations/2026_11_22_000007_agregar_golosinas.php'))->up();
+        $morocha();
+        $morocha();
+
+        $producto = Producto::where('nombre', 'Galleta Morocha')->sole();
+        $this->assertSame(2.0, (float) $producto->precio_venta);
+        $this->assertSame('Golosinas', $producto->categoria->nombre);
+        $this->assertSame('bebidas', $producto->cocina);
+        $this->assertSame(60, $producto->disponible);
+        $this->assertSame('GOL013', $producto->codigo);
+    }
+
     public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
     {
         $ceviche = $this->conCarta();
