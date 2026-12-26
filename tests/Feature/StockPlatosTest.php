@@ -61,4 +61,26 @@ class StockPlatosTest extends TestCase
         $this->assertSame(6.0, (float) $paleta->fresh()->precio_venta);
         $this->assertSame(1, $paleta->historialPrecios()->count());
     }
+
+    public function test_coca_cola_1_5l_con_foto_de_coca_cola_y_fuente_de_ceviche_mixto_a_90(): void
+    {
+        $migracion = database_path('migrations/2026_12_26_000007_foto_coca_cola_1_5l_y_fuente_de_ceviche_mixto.php');
+        $categoria = Categoria::create(['nombre' => 'Varios'])->id;
+        $producto = fn ($codigo, $nombre, $precio, $imagen = null) => Producto::create(['codigo' => $codigo, 'nombre' => $nombre,
+            'tipo' => 'directo', 'stock' => 10, 'precio_venta' => $precio, 'imagen' => $imagen, 'categoria_id' => $categoria]);
+
+        $coca = $producto('BEB001', 'Coca Cola 1.5L', 12, 'productos/233f14c1-84b5-4807-91e4-ab8ba9e8dda9.webp');
+        $inca = $producto('BEB002', 'Inca Kola 1.5L', 12, 'productos/233f14c1-84b5-4807-91e4-ab8ba9e8dda9.webp');
+        $fuente = $producto('MAR001', 'Fuente de ceviche mixto', 99);
+        $personal = $producto('MAR002', 'Ceviche mixto', 50);
+
+        (require $migracion)->up();
+        (require $migracion)->up();
+
+        $this->assertSame('productos/45f339e9-b459-41ca-b045-b0417a46fd03.webp', $coca->fresh()->imagen);
+        $this->assertSame('productos/233f14c1-84b5-4807-91e4-ab8ba9e8dda9.webp', $inca->fresh()->imagen);
+        $this->assertSame(90.0, (float) $fuente->fresh()->precio_venta);
+        $this->assertSame(1, $fuente->historialPrecios()->count());
+        $this->assertSame(50.0, (float) $personal->fresh()->precio_venta);
+    }
 }
