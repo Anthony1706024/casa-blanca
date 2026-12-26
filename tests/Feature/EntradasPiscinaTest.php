@@ -149,6 +149,34 @@ class EntradasPiscinaTest extends TestCase
         $this->assertSame(['cocina_2'], array_keys($lote['tickets']), 'Un solo ticket: Cocina 2');
     }
 
+    public function test_cocina_1_solo_tiene_los_marinos_y_porciones_indicados(): void
+    {
+        $categoria = Categoria::create(['nombre' => 'Carta'])->id;
+        $crear = fn ($nombre, $cocina) => Producto::create(['codigo' => substr(md5($nombre), 0, 8), 'nombre' => $nombre, 'tipo' => 'directo',
+            'cocina' => $cocina, 'categoria_id' => $categoria, 'stock' => 10, 'precio_venta' => 20]);
+        $ceviche = $crear('Ceviche mixto', 'cocina_1');
+        $lomo = $crear('Lomo saltado', 'cocina_1');
+        $tilapia = $crear('Tilapia frita', 'cocina_1');
+        $camote = $crear('Camote', 'cocina_2');
+        $ensalada = $crear('Ensalada criolla', 'cocina_2');
+        $cuy = $crear('Cuy frito', 'cocina_2');
+        $gaseosa = $crear('Inca Kola', 'bebidas');
+        $tupper = $crear('Tupper', Producto::SIN_COCINA);
+
+        $migrar = fn () => (require database_path('migrations/2026_12_26_000004_rectificar_cocina_1_y_cocina_2.php'))->up();
+        $migrar();
+        $migrar();
+
+        $this->assertSame('cocina_1', $ceviche->fresh()->cocina);
+        $this->assertSame('cocina_1', $camote->fresh()->cocina);
+        $this->assertSame('cocina_1', $ensalada->fresh()->cocina);
+        $this->assertSame('cocina_2', $lomo->fresh()->cocina);
+        $this->assertSame('cocina_2', $tilapia->fresh()->cocina);
+        $this->assertSame('cocina_2', $cuy->fresh()->cocina);
+        $this->assertSame('bebidas', $gaseosa->fresh()->cocina, 'Las bebidas no se tocan');
+        $this->assertSame(Producto::SIN_COCINA, $tupper->fresh()->cocina);
+    }
+
     public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
     {
         $ceviche = $this->conCarta();
