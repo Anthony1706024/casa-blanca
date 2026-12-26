@@ -6,7 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class Recibo extends Model
 {
-    protected $fillable = ['pedido_id', 'cajero_id', 'total'];
+    // Nombre con el que sale la venta varios en el comprobante y en las listas
+    public const VENTA_VARIOS = 'Venta varios / sin detalle';
+
+    // Medios de pago permitidos en una venta varios
+    public const METODOS_VARIOS = ['efectivo', 'yape'];
+
+    protected $fillable = ['pedido_id', 'cajero_id', 'total', 'regularizacion', 'nota'];
+
+    protected $casts = ['regularizacion' => 'boolean'];
 
     public function pedido()
     {

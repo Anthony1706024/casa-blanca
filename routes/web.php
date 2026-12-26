@@ -13,6 +13,7 @@ use App\Http\Controllers\Cajera\CobroController;
 use App\Http\Controllers\Cajera\ComandaController;
 use App\Http\Controllers\Cajera\CuentaController;
 use App\Http\Controllers\Cajera\DashboardController as CajeraDashboard;
+use App\Http\Controllers\Cajera\VentaVariosController;
 use App\Http\Controllers\CartaController;
 use App\Http\Controllers\ImpresionController;
 use App\Http\Controllers\InicioController;
@@ -168,6 +169,10 @@ Route::middleware(['auth', 'checkrole:cajera'])->prefix('cajera')->name('cajera.
     Route::post('/pedidos/{id}/anular', [CobroController::class, 'anular'])->name('pedidos.anular');
     Route::get('/recibos', [CobroController::class, 'recibos'])->name('recibos.index');
 
+    // Venta varios / sin detalle (regularización con monto libre)
+    Route::get('/ventas-varios', [VentaVariosController::class, 'create'])->name('ventas-varios.create');
+    Route::post('/ventas-varios', [VentaVariosController::class, 'store'])->name('ventas-varios.store');
+
     // Adicionales para la misma mesa y tickets de cocina
     Route::get('/pedidos/{id}/adicionales', [CobroController::class, 'adicionales'])->name('pedidos.adicionales');
     Route::post('/pedidos/{id}/adicionales', [CobroController::class, 'adicionalesStore'])->name('pedidos.adicionales.store');
@@ -185,7 +190,7 @@ Route::middleware(['auth', 'checkrole:admin,cajera'])->group(function () {
     Route::get('/recibos/reporte-dia', [ReporteDiaController::class, 'ver'])->name('recibos.reporte');
     Route::post('/recibos/reporte-dia/imprimir', [ReporteDiaController::class, 'imprimir'])->name('recibos.reporte.imprimir');
 
-    Route::get('/recibos/{id}',[ReciboController::class, 'show'])->name('recibos.show');
+    Route::get('/recibos/{id}', [ReciboController::class, 'show'])->name('recibos.show');
     Route::post('/recibos/{id}/imprimir', [ReciboController::class, 'imprimir'])->name('recibos.imprimir');
     // Borra el recibo, sus pagos y su pedido (no devuelve stock)
     Route::delete('/recibos/{id}', [ReciboController::class, 'destroy'])->name('recibos.destroy');

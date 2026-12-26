@@ -105,7 +105,7 @@
             <a href="?ancho=80" class="papel {{ $ancho === '80' ? 'activo' : '' }}">80 mm</a>
             <a href="?ancho=58" class="papel {{ $ancho === '58' ? 'activo' : '' }}">58 mm</a>
         </span>
-        @if($recibo && auth()->user()->isCajera())
+        @if($recibo && ! $recibo->regularizacion && auth()->user()->isCajera())
             {{-- Después del comprobante: los tickets de cocina del mismo pedido --}}
             <a href="{{ route('cajera.pedidos.comanda.ver', $pedido->id) }}" target="ticket-pedido-{{ $pedido->id }}"
                onclick="window.open(this.href, this.target, 'width=480,height=860'); return false;"
@@ -155,6 +155,7 @@
             @if($recibo)
                 <div class="titulo">COMPROBANTE DE CONSUMO</div>
                 <div class="negrita" style="margin-top: 4px;">N.º {{ str_pad($recibo->id, 7, '0', STR_PAD_LEFT) }}</div>
+                @if($recibo->regularizacion)<div style="margin-top: 4px;">*** REGULARIZACIÓN ***</div>@endif
             @else
                 <div class="titulo" style="font-size: 1.6em; font-weight: 700;">CUENTA</div>
             @endif
@@ -170,7 +171,11 @@
         @if($pedido->mesa)<div>Mesa: {{ str_pad($pedido->mesa, 2, '0', STR_PAD_LEFT) }}</div>@endif
         @if($pedido->cliente_nombre)<div>Cliente: {{ $pedido->cliente_nombre }}</div>@endif
         @if($pedido->dni)<div>DNI: {{ $pedido->dni }}</div>@endif
-        @if($atendio)<div>Atendido por: {{ \Illuminate\Support\Str::before($atendio->name.' ', ' ') }}</div>@endif
+        @if($recibo?->regularizacion)
+            <div>Cajera: {{ \Illuminate\Support\Str::before(($recibo->cajero->name ?? '—').' ', ' ') }}</div>
+        @elseif($atendio)
+            <div>Atendido por: {{ \Illuminate\Support\Str::before($atendio->name.' ', ' ') }}</div>
+        @endif
 
         <div class="linea"></div>
         <table>
@@ -189,6 +194,16 @@
                         <td class="importe">{{ number_format($item->subtotal, 2) }}</td>
                     </tr>
                 @endforeach
+                @if($recibo?->regularizacion)
+                    <tr>
+                        <td class="cant">01</td>
+                        <td>
+                            {{ \App\Models\Recibo::VENTA_VARIOS }}
+                            <div class="nota">Nota: {{ $recibo->nota }}</div>
+                        </td>
+                        <td class="importe">{{ number_format($recibo->total, 2) }}</td>
+                    </tr>
+                @endif
             </tbody>
         </table>
 

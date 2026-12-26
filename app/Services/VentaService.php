@@ -236,6 +236,53 @@ class VentaService
     }
 
     // ==========================================
+    // VENTA VARIOS / SIN DETALLE (regularización)
+    // Monto libre con nota obligatoria: queda como pedido pagado sin productos, así que no descuenta
+    // stock, y su recibo (marcado como regularización, con cajera, fecha y hora) suma en el día.
+    // ==========================================
+    public function ventaVarios(float $monto, string $metodo, string $nota, ?string $numeroOperacion, User $cajero): Recibo
+    {
+        $monto = round($monto, 2);
+        $nota = trim($nota);
+
+        if ($monto <= 0) {
+            throw ValidationException::withMessages(['monto' => 'El monto debe ser mayor a cero.']);
+        }
+        if (! in_array($metodo, Recibo::METODOS_VARIOS, true)) {
+            throw ValidationException::withMessages(['metodo' => 'El medio de pago debe ser efectivo o Yape.']);
+        }
+        if ($nota === '') {
+            throw ValidationException::withMessages(['nota' => 'Escribe una nota que explique la venta.']);
+        }
+
+        return DB::transaction(function () use ($monto, $metodo, $nota, $numeroOperacion, $cajero) {
+            $pedido = Pedido::create([
+                'origen' => 'regularizacion',
+                'mozo_id' => $cajero->id,
+                'estado' => Pedido::PAGADO,
+                'total' => $monto,
+                'observacion' => $nota,
+            ]);
+
+            $recibo = Recibo::create([
+                'pedido_id' => $pedido->id,
+                'cajero_id' => $cajero->id,
+                'total' => $monto,
+                'regularizacion' => true,
+                'nota' => $nota,
+            ]);
+
+            $recibo->pagos()->create([
+                'metodo' => $metodo,
+                'monto' => $monto,
+                'numero_operacion' => $numeroOperacion ?: null,
+            ]);
+
+            return $recibo;
+        });
+    }
+
+    // ==========================================
     // ANULAR PEDIDO PENDIENTE
     // ==========================================
     public function anular(int $pedidoId): void

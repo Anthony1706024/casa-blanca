@@ -72,6 +72,38 @@ class EntradasPiscinaTest extends TestCase
         $this->assertSame('PIS003', $producto->codigo);
     }
 
+    public function test_agrega_repelente_a_4_soles_en_otros(): void
+    {
+        $repelente = fn () => (require database_path('migrations/2026_12_26_000001_agregar_repelente.php'))->up();
+        $repelente();
+        $this->assertSame(0, Producto::count(), 'En una base vacía no agrega nada');
+
+        $this->conCarta();
+        $this->migrar();
+        $repelente();
+        $repelente();
+
+        $producto = Producto::where('nombre', 'Repelente')->sole();
+        $this->assertSame(4.0, (float) $producto->precio_venta);
+        $this->assertSame('Otros', $producto->categoria->nombre);
+        $this->assertSame(Producto::SIN_COCINA, $producto->cocina);
+        $this->assertSame(Producto::DIRECTO, $producto->tipo);
+        $this->assertSame(200, $producto->disponible);
+        $this->assertSame('OTR002', $producto->codigo, 'Sigue al Tupper');
+    }
+
+    public function test_si_el_repelente_ya_existe_solo_le_pone_4_soles(): void
+    {
+        Producto::create(['codigo' => 'X1', 'nombre' => 'Repelente', 'tipo' => 'directo', 'stock' => 7, 'precio_venta' => 5,
+            'categoria_id' => Categoria::create(['nombre' => 'Varios'])->id]);
+
+        (require database_path('migrations/2026_12_26_000001_agregar_repelente.php'))->up();
+
+        $producto = Producto::where('nombre', 'Repelente')->sole();
+        $this->assertSame(4.0, (float) $producto->precio_venta);
+        $this->assertSame(7, $producto->stock);
+    }
+
     public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
     {
         $ceviche = $this->conCarta();

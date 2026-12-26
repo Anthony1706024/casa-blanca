@@ -7,6 +7,8 @@ use App\Models\Impresion;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Recibo;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
@@ -214,7 +216,7 @@ class TicketeraService
         );
     }
 
-    public function imprimirReporteDia(\Carbon\Carbon $fecha, \Illuminate\Support\Collection $recibos): bool
+    public function imprimirReporteDia(Carbon $fecha, Collection $recibos): bool
     {
         return $this->configurada() && $this->enviar(
             $this->reporteDia($fecha, $recibos),
@@ -226,7 +228,7 @@ class TicketeraService
     }
 
     // Reporte de ventas del día: cada recibo con su hora y monto (sin platos) y el total. Público para pruebas.
-    public function reporteDia(\Carbon\Carbon $fecha, \Illuminate\Support\Collection $recibos): string
+    public function reporteDia(Carbon $fecha, Collection $recibos): string
     {
         $negocio = Contenido::valores();
         $this->columnas = $negocio['ticket_ancho'] === '58' ? 32 : 48;
@@ -307,6 +309,9 @@ class TicketeraService
         if ($recibo) {
             $this->linea('COMPROBANTE DE CONSUMO');
             $this->linea('N.º '.str_pad($recibo->id, 7, '0', STR_PAD_LEFT));
+            if ($recibo->regularizacion) {
+                $this->linea('*** REGULARIZACIÓN ***');
+            }
         } else {
             $this->comando(self::GRANDE);
             $this->linea('CUENTA');
@@ -330,7 +335,9 @@ class TicketeraService
         if ($pedido->dni) {
             $this->linea('DNI: '.$pedido->dni);
         }
-        if ($atendio) {
+        if ($recibo?->regularizacion) {
+            $this->linea('Cajera: '.Str::before(($recibo->cajero->name ?? '-').' ', ' '));
+        } elseif ($atendio) {
             $this->linea('Atendido por: '.Str::before($atendio->name.' ', ' '));
         }
         $this->raya();
@@ -350,6 +357,16 @@ class TicketeraService
             }
             if ($item->cantidad > 1) {
                 $this->linea('      S/ '.number_format($item->precio_unitario, 2).' c/u');
+            }
+        }
+        // Venta varios: una sola línea con el monto libre y la nota
+        if ($recibo?->regularizacion) {
+            $importe = number_format($recibo->total, 2);
+            $partes = explode("\n", wordwrap(Recibo::VENTA_VARIOS, $this->columnas - 6 - mb_strlen($importe) - 1, "\n", true));
+            $this->dosLados('01    '.array_shift($partes), $importe);
+            $partes = array_merge($partes, explode("\n", wordwrap('Nota: '.$recibo->nota, $this->columnas - 6, "\n", true)));
+            foreach ($partes as $parte) {
+                $this->linea('      '.$parte);
             }
         }
         $this->raya('=');

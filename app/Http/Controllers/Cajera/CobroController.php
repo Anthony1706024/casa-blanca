@@ -176,7 +176,7 @@ class CobroController extends Controller
     // ==========================================
     public function recibos(Request $request)
     {
-        $query = Recibo::with(['pedido', 'pagos'])->orderBy('id', 'desc');
+        $query = Recibo::with(['pedido', 'pagos', 'cajero'])->orderBy('id', 'desc');
 
         if ($request->filled('dni')) {
             $query->whereHas('pedido', fn ($q) => $q->where('dni', 'LIKE', "%{$request->dni}%"));
