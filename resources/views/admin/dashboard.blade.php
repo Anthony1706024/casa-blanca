@@ -104,6 +104,56 @@
                 </div>
             </div>
 
+            <!-- Ventas por día -->
+            <div class="bg-[#1a1a1a] rounded-lg border border-orange-500/20 overflow-hidden">
+                <div class="px-6 py-4 border-b border-orange-500/20 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-white text-lg font-bold">
+                        <i class="fas fa-calendar-day text-orange-500 mr-2"></i> Ventas por día
+                    </h2>
+                    <p class="text-gray-400 text-sm">
+                        Total de todos los días:
+                        <span class="text-green-500 font-bold">S/ {{ number_format($ventasPorDia->sum('total'), 2) }}</span>
+                    </p>
+                </div>
+
+                @if ($ventasPorDia->isEmpty())
+                    <p class="px-6 py-8 text-center text-gray-500">Todavía no hay ventas cobradas.</p>
+                @else
+                    <div class="overflow-x-auto max-h-[32rem] overflow-y-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-[#111] text-gray-400 sticky top-0">
+                                <tr>
+                                    <th class="px-6 py-3 text-left font-medium">Fecha</th>
+                                    <th class="px-6 py-3 text-right font-medium">Ventas</th>
+                                    <th class="px-6 py-3 text-right font-medium">Total</th>
+                                    <th class="px-6 py-3"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/5">
+                                @foreach ($ventasPorDia as $venta)
+                                    @php($fecha = \Carbon\Carbon::parse($venta->dia))
+                                    <tr class="hover:bg-white/5">
+                                        <td class="px-6 py-3 text-white">
+                                            <span class="capitalize text-gray-400">{{ \App\Services\ReporteDiaService::dia($fecha) }}</span>
+                                            {{ $fecha->format('d/m/Y') }}
+                                            @if ($fecha->isToday())
+                                                <span class="ml-2 text-xs text-orange-500">(hoy)</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-3 text-right text-gray-300">{{ $venta->cantidad }}</td>
+                                        <td class="px-6 py-3 text-right text-green-500 font-bold">S/ {{ number_format($venta->total, 2) }}</td>
+                                        <td class="px-6 py-3 text-right">
+                                            <a href="{{ route('admin.ingresos.index', ['periodo' => 'dia', 'fecha' => $fecha->toDateString()]) }}"
+                                               class="text-orange-500 hover:text-orange-400">Ver detalle</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
             <!-- Footer -->
             <div class="mt-8 text-center text-gray-600 text-sm">
                 © {{ date('Y') }} Casa Blanca Club Campestre. Todos los derechos reservados.

@@ -20,6 +20,12 @@ class DashboardController extends Controller
         $ventasHoy = Recibo::whereDate('created_at', today())->sum('total');
         $pedidosPendientes = Pedido::where('estado', Pedido::PENDIENTE)->count();
 
-        return view('admin.dashboard', compact('usuarios', 'productos', 'insumos', 'insumosBajos', 'ventasHoy', 'pedidosPendientes'));
+        // Total cobrado de cada día en que se usó el sistema, el más reciente primero
+        $ventasPorDia = Recibo::selectRaw('DATE(created_at) as dia, COUNT(*) as cantidad, SUM(total) as total')
+            ->groupByRaw('DATE(created_at)')
+            ->orderByDesc('dia')
+            ->get();
+
+        return view('admin.dashboard', compact('usuarios', 'productos', 'insumos', 'insumosBajos', 'ventasHoy', 'pedidosPendientes', 'ventasPorDia'));
     }
 }
