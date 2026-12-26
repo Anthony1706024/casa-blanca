@@ -106,6 +106,26 @@ class HeladosTest extends TestCase
         $this->assertSame(50, Producto::with('insumos')->find($cremolada->id)->disponible);
     }
 
+    public function test_agrega_cremolada_de_tamarindo_a_6_soles(): void
+    {
+        $tamarindo = fn () => (require database_path('migrations/2026_12_26_000008_agregar_cremolada_de_tamarindo.php'))->up();
+        $tamarindo();
+        $this->assertSame(0, Producto::count(), 'Sin la sección Cremoladas no hace nada');
+
+        $cremoladas = $this->cremoladas();
+        Producto::create(['codigo' => 'CRE009', 'nombre' => 'Lúcuma', 'tipo' => 'directo', 'stock' => 5, 'precio_venta' => 6,
+            'categoria_id' => $cremoladas->id]);
+        $tamarindo();
+        $tamarindo();
+
+        $producto = Producto::where('nombre', 'Tamarindo')->sole();
+        $this->assertSame(6.0, (float) $producto->precio_venta);
+        $this->assertSame($cremoladas->id, $producto->categoria_id);
+        $this->assertSame('CRE010', $producto->codigo);
+        $this->assertSame('bebidas', $producto->cocina);
+        $this->assertSame(500, $producto->disponible);
+    }
+
     public function test_la_carta_tiene_el_boton_helados(): void
     {
         Producto::create(['codigo' => 'CRE001', 'nombre' => 'Coco', 'tipo' => 'directo', 'stock' => 5, 'precio_venta' => 6,
