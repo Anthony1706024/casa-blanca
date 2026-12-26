@@ -123,6 +123,32 @@ class EntradasPiscinaTest extends TestCase
         $this->assertSame('GOL013', $producto->codigo);
     }
 
+    public function test_trucha_frita_sale_en_el_ticket_de_criollos(): void
+    {
+        $marinos = Categoria::create(['nombre' => 'Platos Marinos'])->id;
+        $criollos = Categoria::create(['nombre' => 'Platos Criollos'])->id;
+        $trucha = Producto::create(['codigo' => 'MAR036', 'nombre' => 'Trucha frita', 'tipo' => 'directo', 'cocina' => 'cocina_1',
+            'categoria_id' => $marinos, 'stock' => 10, 'precio_venta' => 30]);
+        $ceviche = Producto::create(['codigo' => 'MAR033', 'nombre' => 'Ceviche de trucha', 'tipo' => 'directo', 'cocina' => 'cocina_1',
+            'categoria_id' => $marinos, 'stock' => 10, 'precio_venta' => 30]);
+        $jamon = Producto::create(['codigo' => 'CRI001', 'nombre' => 'Jamón otuzcano', 'tipo' => 'directo', 'cocina' => 'cocina_2',
+            'categoria_id' => $criollos, 'stock' => 10, 'precio_venta' => 30]);
+
+        (require database_path('migrations/2026_12_26_000003_trucha_frita_a_cocina_2.php'))->up();
+
+        $this->assertSame('cocina_2', $trucha->fresh()->cocina);
+        $this->assertSame('cocina_1', $ceviche->fresh()->cocina, 'El ceviche sigue con los marinos');
+
+        $pedido = Pedido::create(['origen' => 'caja', 'mesa' => '6', 'estado' => Pedido::PENDIENTE, 'total' => 60]);
+        foreach ([$trucha, $jamon] as $producto) {
+            $pedido->items()->create(['producto_id' => $producto->id, 'producto_nombre' => $producto->nombre,
+                'precio_unitario' => 30, 'cantidad' => 1, 'subtotal' => 30]);
+        }
+
+        $lote = app(ComandaService::class)->lote($pedido->fresh('items.producto'));
+        $this->assertSame(['cocina_2'], array_keys($lote['tickets']), 'Un solo ticket: Cocina 2');
+    }
+
     public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
     {
         $ceviche = $this->conCarta();
