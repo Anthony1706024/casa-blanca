@@ -36,6 +36,12 @@ class ComandaService
 
             $cocinas[$cocina][] = ['cantidad' => $cantidad, 'nombre' => $item->producto_nombre];
             $items[$item->id] = (int) $item->cantidad;
+
+            // Platos que se preparan entre dos cocinas (p. ej. tallarín en Cocina 1 y pollo en Cocina 2): salen en ambos tickets
+            $extra = $item->producto->cocina_extra ?? null;
+            if ($extra && $extra !== $cocina && array_key_exists($extra, $cocinas)) {
+                $cocinas[$extra][] = ['cantidad' => $cantidad, 'nombre' => $item->producto_nombre];
+            }
         }
 
         return [

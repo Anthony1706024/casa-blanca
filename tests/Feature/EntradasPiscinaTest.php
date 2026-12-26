@@ -8,6 +8,7 @@ use App\Models\Producto;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\ComandaService;
+use App\Services\VentaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -205,6 +206,59 @@ class EntradasPiscinaTest extends TestCase
         $this->assertSame('bebidas', $gaseosa->fresh()->cocina);
     }
 
+    public function test_tallarines_verdes_con_pollo_salen_en_cocina_1_y_cocina_2(): void
+    {
+        $categoria = Categoria::create(['nombre' => 'Platos Criollos'])->id;
+        $tallarines = Producto::create(['codigo' => 'CRI020', 'nombre' => 'Tallarines verdes con pollo', 'tipo' => 'directo', 'cocina' => 'cocina_2',
+            'categoria_id' => $categoria, 'stock' => 10, 'precio_venta' => 25]);
+        $ceviche = Producto::create(['codigo' => 'MAR001', 'nombre' => 'Ceviche mixto', 'tipo' => 'directo', 'cocina' => 'cocina_1',
+            'categoria_id' => $categoria, 'stock' => 10, 'precio_venta' => 30]);
+        $cuy = Producto::create(['codigo' => 'CRI001', 'nombre' => 'Cuy frito', 'tipo' => 'directo', 'cocina' => 'cocina_2',
+            'categoria_id' => $categoria, 'stock' => 10, 'precio_venta' => 40]);
+
+        // La columna ya existe (RefreshDatabase); se vuelve a aplicar solo el cambio de datos
+        Producto::whereRaw('LOWER(nombre) = ?', ['tallarines verdes con pollo'])->update(['cocina' => 'cocina_1', 'cocina_extra' => 'cocina_2']);
+
+        $pedido = Pedido::create(['origen' => 'caja', 'mesa' => '3', 'estado' => Pedido::PENDIENTE, 'total' => 95]);
+        foreach ([[$tallarines, 2], [$ceviche, 1], [$cuy, 1]] as [$producto, $cantidad]) {
+            $pedido->items()->create(['producto_id' => $producto->id, 'producto_nombre' => $producto->nombre,
+                'precio_unitario' => $producto->precio_venta, 'cantidad' => $cantidad, 'subtotal' => $producto->precio_venta * $cantidad]);
+        }
+
+        $lote = app(ComandaService::class)->lote($pedido->fresh('items.producto'));
+
+        $this->assertSame([
+            ['cantidad' => 2, 'nombre' => 'Tallarines verdes con pollo'],
+            ['cantidad' => 1, 'nombre' => 'Ceviche mixto'],
+        ], $lote['tickets']['cocina_1']);
+        $this->assertSame([
+            ['cantidad' => 2, 'nombre' => 'Tallarines verdes con pollo'],
+            ['cantidad' => 1, 'nombre' => 'Cuy frito'],
+        ], $lote['tickets']['cocina_2']);
+        $this->assertCount(3, $lote['items'], 'Cada línea se marca enviada una sola vez');
+    }
+
+    public function test_el_admin_pone_y_quita_la_segunda_cocina(): void
+    {
+        $admin = User::factory()->create(['role_id' => Role::create(['nombre' => 'admin'])->id]);
+        $categoria = Categoria::create(['nombre' => 'Platos Criollos'])->id;
+        $producto = Producto::create(['codigo' => 'CRI020', 'nombre' => 'Tallarines verdes con pollo', 'tipo' => 'directo', 'cocina' => 'cocina_1',
+            'categoria_id' => $categoria, 'stock' => 10, 'precio_venta' => 25]);
+        $datos = ['codigo' => 'CRI020', 'nombre' => 'Tallarines verdes con pollo', 'categoria_id' => $categoria, 'tipo' => 'directo',
+            'cocina' => 'cocina_1', 'stock' => 10, 'precio_venta' => 25];
+
+        $this->actingAs($admin)->get(route('admin.almacen.edit', $producto->id))->assertOk()->assertSee('También sale en');
+
+        $this->put(route('admin.almacen.update', $producto->id), $datos + ['cocina_extra' => 'cocina_2'])->assertSessionHasNoErrors();
+        $this->assertSame('cocina_2', $producto->fresh()->cocina_extra);
+
+        $this->put(route('admin.almacen.update', $producto->id), $datos + ['cocina_extra' => 'cocina_1'])->assertSessionHasNoErrors();
+        $this->assertNull($producto->fresh()->cocina_extra, 'Igual a la principal: no hace falta');
+
+        $this->put(route('admin.almacen.update', $producto->id), $datos + ['cocina_extra' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($producto->fresh()->cocina_extra);
+    }
+
     public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
     {
         $ceviche = $this->conCarta();
@@ -227,7 +281,7 @@ class EntradasPiscinaTest extends TestCase
         $this->assertSame(1, app(ComandaService::class)->porEnviar($pedido->fresh()), 'Solo el ceviche queda por enviar');
 
         // Una piscina agregada después no avisa como adicional por imprimir
-        app(\App\Services\VentaService::class)->agregarItems($pedido->id, [$piscina->id => 1]);
+        app(VentaService::class)->agregarItems($pedido->id, [$piscina->id => 1]);
         $this->assertCount(0, app(ComandaService::class)->adicionalesPorImprimir());
     }
 }

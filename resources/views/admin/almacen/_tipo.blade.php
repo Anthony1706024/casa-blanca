@@ -41,6 +41,17 @@
     </div>
     <p class="text-gray-500 text-xs mt-1">Al imprimir el ticket de un pedido, este producto sale en el ticket de esa cocina. "Sin ticket de cocina" es para lo que solo se cobra (entradas, piscina, tupper).</p>
     @error('cocina')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
+
+    @php $extraActual = old('cocina_extra', $producto->cocina_extra ?? ''); @endphp
+    <label for="cocina_extra" class="block text-gray-700 mt-4 mb-2 font-semibold text-sm">También sale en (opcional)</label>
+    <select name="cocina_extra" id="cocina_extra" class="w-full sm:w-72 px-3 py-2 border border-gray-300 rounded-lg text-sm">
+        <option value="">— Solo en una cocina —</option>
+        @foreach(\App\Models\Producto::COCINAS as $valor => $texto)
+            <option value="{{ $valor }}" {{ $extraActual === $valor ? 'selected' : '' }}>{{ $texto }}</option>
+        @endforeach
+    </select>
+    <p class="text-gray-500 text-xs mt-1">Para platos que se preparan entre dos cocinas (por ejemplo, tallarín en Cocina 1 y pollo en Cocina 2): el plato sale en los dos tickets.</p>
+    @error('cocina_extra')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
 </div>
 
 <!-- Receta -->

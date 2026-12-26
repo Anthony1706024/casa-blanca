@@ -113,7 +113,7 @@ class AlmacenController extends Controller
             ...$this->mensajesTipo(),
         ]);
 
-        $data = $request->all();
+        $data = $this->conCocinaExtra($request->all());
 
         // Un plato no maneja stock propio: depende de sus insumos
         if ($request->tipo === Producto::PLATO) {
@@ -176,7 +176,7 @@ class AlmacenController extends Controller
             ...$this->mensajesTipo(),
         ]);
 
-        $data = $request->except(['imagen']);
+        $data = $this->conCocinaExtra($request->except(['imagen']));
 
         // Un plato no maneja stock propio: depende de sus insumos
         if ($request->tipo === Producto::PLATO) {
@@ -303,6 +303,19 @@ class AlmacenController extends Controller
         return response()->json($subcategorias);
     }
 
+    // La segunda cocina solo vale si es distinta de la principal y el producto va a cocina
+    private function conCocinaExtra(array $data): array
+    {
+        if (array_key_exists('cocina_extra', $data)) {
+            $principal = $data['cocina'] ?? null;
+            if (! $data['cocina_extra'] || $data['cocina_extra'] === $principal || $principal === Producto::SIN_COCINA) {
+                $data['cocina_extra'] = null;
+            }
+        }
+
+        return $data;
+    }
+
     // ==========================================
     // TIPO DE PRODUCTO Y RECETA
     // ==========================================
@@ -311,6 +324,7 @@ class AlmacenController extends Controller
         return [
             'tipo' => ['required', Rule::in([Producto::DIRECTO, Producto::PLATO])],
             'cocina' => ['sometimes', 'required', Rule::in(array_keys(Producto::LUGARES))],
+            'cocina_extra' => ['nullable', Rule::in(array_keys(Producto::COCINAS))],
             'stock' => 'exclude_if:tipo,plato|required_if:tipo,directo|integer|min:0',
             'receta' => 'exclude_if:tipo,directo|required_if:tipo,plato|array|min:1',
             'receta.*.insumo_id' => 'exclude_if:tipo,directo|required|distinct|exists:insumos,id',
@@ -329,6 +343,7 @@ class AlmacenController extends Controller
             'receta.*.cantidad.gt' => 'La cantidad del insumo debe ser mayor a cero.',
             'cocina.required' => 'Indica en qué cocina se prepara.',
             'cocina.in' => 'Elige una cocina válida.',
+            'cocina_extra.in' => 'Elige una cocina válida para el segundo ticket.',
         ];
     }
 

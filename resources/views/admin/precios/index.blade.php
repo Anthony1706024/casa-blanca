@@ -65,6 +65,9 @@
                                         <option value="{{ $valor }}" {{ old("cocinas.$producto->id", $producto->cocina) === $valor ? 'selected' : '' }}>{{ $texto }}</option>
                                     @endforeach
                                 </select>
+                                @if($producto->cocina_extra && isset(\App\Models\Producto::COCINAS[$producto->cocina_extra]))
+                                    <div class="text-xs text-orange-600 mt-1" title="Se cambia en Editar producto">+ también {{ \App\Models\Producto::COCINAS[$producto->cocina_extra] }}</div>
+                                @endif
                             </td>
                             <td class="py-2 text-center">
                                 <input type="checkbox" name="destacados[{{ $producto->id }}]" value="1" aria-label="Destacar {{ $producto->nombre }}" {{ old("destacados.$producto->id", $producto->destacado) ? 'checked' : '' }}>

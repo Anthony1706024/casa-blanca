@@ -32,6 +32,7 @@ class Producto extends Model
         'nombre',
         'tipo',
         'cocina',
+        'cocina_extra',
         'destacado',
         'categoria_id',
         'subcategoria_id',
