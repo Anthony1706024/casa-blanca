@@ -259,6 +259,28 @@ class EntradasPiscinaTest extends TestCase
         $this->assertNull($producto->fresh()->cocina_extra);
     }
 
+    public function test_agrega_platano_frito_a_8_soles_en_guarniciones(): void
+    {
+        $platano = fn () => (require database_path('migrations/2026_12_27_000001_agregar_platano_frito.php'))->up();
+        $platano();
+        $this->assertSame(0, Producto::count(), 'Sin porciones no hace nada');
+
+        $porciones = Categoria::firstOrCreate(['nombre' => 'Porciones']);
+        Producto::create(['codigo' => 'CRI012', 'nombre' => 'Ensalada criolla', 'tipo' => 'directo', 'cocina' => 'cocina_1',
+            'categoria_id' => $porciones->id, 'stock' => 5, 'precio_venta' => 6]);
+        Producto::create(['codigo' => 'CRI030', 'nombre' => 'Cuy frito', 'tipo' => 'directo', 'cocina' => 'cocina_2',
+            'categoria_id' => Categoria::create(['nombre' => 'Platos Criollos'])->id, 'stock' => 5, 'precio_venta' => 40]);
+        $platano();
+        $platano();
+
+        $producto = Producto::where('nombre', 'Plátano frito')->sole();
+        $this->assertSame(8.0, (float) $producto->precio_venta);
+        $this->assertSame($porciones->id, $producto->categoria_id);
+        $this->assertSame('CRI031', $producto->codigo, 'Código sin repetir');
+        $this->assertSame('cocina_1', $producto->cocina);
+        $this->assertSame(500, $producto->disponible);
+    }
+
     public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
     {
         $ceviche = $this->conCarta();
