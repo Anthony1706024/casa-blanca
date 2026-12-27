@@ -281,6 +281,26 @@ class EntradasPiscinaTest extends TestCase
         $this->assertSame(500, $producto->disponible);
     }
 
+    public function test_agrega_hielo_a_5_soles_en_guarniciones(): void
+    {
+        $hielo = fn () => (require database_path('migrations/2026_12_27_000002_agregar_hielo.php'))->up();
+        $hielo();
+        $this->assertSame(0, Producto::count(), 'Sin porciones no hace nada');
+
+        $porciones = Categoria::firstOrCreate(['nombre' => 'Porciones']);
+        Producto::create(['codigo' => 'CRI012', 'nombre' => 'Ensalada criolla', 'tipo' => 'directo', 'cocina' => 'cocina_1',
+            'categoria_id' => $porciones->id, 'stock' => 5, 'precio_venta' => 6]);
+        $hielo();
+        $hielo();
+
+        $producto = Producto::where('nombre', 'Hielo')->sole();
+        $this->assertSame(5.0, (float) $producto->precio_venta);
+        $this->assertSame($porciones->id, $producto->categoria_id);
+        $this->assertSame('CRI013', $producto->codigo);
+        $this->assertSame('bebidas', $producto->cocina);
+        $this->assertSame(500, $producto->disponible);
+    }
+
     public function test_salen_en_hacer_pedido_y_no_van_al_ticket_de_cocina(): void
     {
         $ceviche = $this->conCarta();
